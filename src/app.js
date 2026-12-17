@@ -8,10 +8,25 @@ const USAGE = [
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
 
+const { readData } = require('./store');
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 // Chưa làm lệnh nào: lệnh nào cũng trả cách dùng, mã thoát 1.
 function run(params) {
+  const [command, ...args] = params;
+
+  if (command === 'books') {
+    const books = readData('books');
+    const loans = readData('loans');
+    const lines = books.map(book => {
+      const borrowed = loans.filter(loan => loan.book === book.code && loan.return_date === null).length;
+      const available = book.copies - borrowed;
+      return `${book.code} | ${book.name} | ${book.author} | còn ${available}/${book.copies}`;
+    });
+    return { code: 0, lines };
+  }
+
   return { code: 1, errors: USAGE };
 }
 
