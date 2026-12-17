@@ -8,7 +8,8 @@ const USAGE = [
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
 
-const { readData } = require('./store');
+const { readData, writeData } = require('./store');
+const { today, addDays, formatDate, daysBetween } = require('./dates');
 
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
@@ -25,6 +26,54 @@ function run(params) {
       return `${book.code} | ${book.name} | ${book.author} | còn ${available}/${book.copies}`;
     });
     return { code: 0, lines };
+  }
+
+  if (command === 'borrow') {
+    if (!args[0] || !args[1]) {
+      return { code: 1, errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'] };
+    }
+
+    const bookInput = args[0].trim();
+    const readerInput = args[1].trim();
+    const books = readData('books');
+    const readers = readData('readers');
+    const loans = readData('loans');
+    const book = books.find(item => item.code.toUpperCase() === bookInput.toUpperCase());
+    if (!book) return { code: 1, errors: [`Không có sách ${bookInput}`] };
+
+    const reader = readers.find(item => item.code.toUpperCase() === readerInput.toUpperCase());
+    if (!reader) return { code: 1, errors: [`Không có bạn đọc ${readerInput}`] };
+
+    const activeLoans = loans.filter(loan => loan.reader === reader.code && loan.return_date === null);
+    const now = today();
+    if (activeLoans.some(loan => loan.due_date < now)) {
+      return { code: 1, errors: [`${reader.code} có sách quá hạn, cần trả trước khi mượn`] };
+    }
+    if (activeLoans.length >= 3) {
+      return { code: 1, errors: [`${reader.code} đang mượn 3 cuốn, không mượn thêm được`] };
+    }
+
+    const borrowed = loans.filter(loan => loan.book === book.code && loan.return_date === null).length;
+    if (borrowed >= book.copies) {
+      return { code: 1, errors: [`Sách ${book.code} đã hết bản`] };
+    }
+
+    const maxNumber = loans.reduce((max, loan) => Math.max(max, Number(loan.code.slice(2))), 0);
+    const code = `PM${String(maxNumber + 1).padStart(3, '0')}`;
+    const dueDate = addDays(now, 14);
+    loans.push({
+      code,
+      book: book.code,
+      reader: reader.code,
+      borrow_date: now,
+      due_date: dueDate,
+      return_date: null,
+    });
+    writeData('loans', loans);
+    return {
+      code: 0,
+      lines: [`Đã tạo phiếu ${code}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(dueDate)}`],
+    };
   }
 
   return { code: 1, errors: USAGE };
