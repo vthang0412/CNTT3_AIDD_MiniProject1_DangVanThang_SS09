@@ -38,3 +38,24 @@ test('search: tìm theo mã sách', () => {
     lines: ['S03 | Mạng máy tính nhập môn | Trần Quốc Bảo | còn 2/3'],
   });
 });
+
+test('search: tìm tên tác giả có chữ Đ', () => {
+  assert.deepStrictEqual(run(['search', 'do']), {
+    code: 0,
+    lines: ['S05 | Kỹ năng thuyết trình | Đỗ Hoàng Yến | còn 1/1'],
+  });
+});
+
+test('borrow: tham số toàn khoảng trắng trả cách dùng', () => {
+  assert.deepStrictEqual(run(['borrow', '   ', 'BD01']), {
+    code: 1,
+    errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'],
+  });
+});
+
+test('return: tham số toàn khoảng trắng trả cách dùng', () => {
+  assert.deepStrictEqual(run(['return', '   ']), {
+    code: 1,
+    errors: ['Cách dùng: node src/app.js return <mã phiếu>'],
+  });
+});

@@ -20,6 +20,7 @@ function run(params) {
 
   function normalize(value) {
     return String(value)
+      .replace(/đ/gi, 'd')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
@@ -38,12 +39,12 @@ function run(params) {
   }
 
   if (command === 'borrow') {
-    if (!args[0] || !args[1]) {
+    const bookInput = args[0] ? args[0].trim() : '';
+    const readerInput = args[1] ? args[1].trim() : '';
+    if (!bookInput || !readerInput) {
       return { code: 1, errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'] };
     }
 
-    const bookInput = args[0].trim();
-    const readerInput = args[1].trim();
     const books = readData('books');
     const readers = readData('readers');
     const loans = readData('loans');
@@ -86,11 +87,11 @@ function run(params) {
   }
 
   if (command === 'return') {
-    if (!args[0]) {
+    const loanInput = args[0] ? args[0].trim() : '';
+    if (!loanInput) {
       return { code: 1, errors: ['Cách dùng: node src/app.js return <mã phiếu>'] };
     }
 
-    const loanInput = args[0].trim();
     const loans = readData('loans');
     const books = readData('books');
     const loan = loans.find(item => item.code.toUpperCase() === loanInput.toUpperCase());
