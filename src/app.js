@@ -76,6 +76,31 @@ function run(params) {
     };
   }
 
+  if (command === 'return') {
+    if (!args[0]) {
+      return { code: 1, errors: ['Cách dùng: node src/app.js return <mã phiếu>'] };
+    }
+
+    const loanInput = args[0].trim();
+    const loans = readData('loans');
+    const books = readData('books');
+    const loan = loans.find(item => item.code.toUpperCase() === loanInput.toUpperCase());
+    if (!loan) return { code: 1, errors: [`Không có phiếu ${loanInput}`] };
+    if (loan.return_date !== null) {
+      return { code: 1, errors: [`Phiếu ${loan.code} đã trả ngày ${formatDate(loan.return_date)}`] };
+    }
+
+    const now = today();
+    loan.return_date = now;
+    writeData('loans', loans);
+    const book = books.find(item => item.code === loan.book);
+    let result = `Đã trả phiếu ${loan.code}: ${book.code} của ${loan.reader}`;
+    if (loan.due_date < now) {
+      result += ` (trễ ${daysBetween(loan.due_date, now)} ngày)`;
+    }
+    return { code: 0, lines: [result] };
+  }
+
   return { code: 1, errors: USAGE };
 }
 
