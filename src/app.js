@@ -101,6 +101,20 @@ function run(params) {
     return { code: 0, lines: [result] };
   }
 
+  if (command === 'overdue') {
+    const loans = readData('loans');
+    const now = today();
+    const overdue = loans
+      .filter(loan => loan.return_date === null && loan.due_date < now)
+      .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.code.localeCompare(b.code));
+    if (!overdue.length) return { code: 0, lines: ['Không có phiếu quá hạn'] };
+
+    const lines = overdue.map(loan =>
+      `${loan.code} | ${loan.book} | ${loan.reader} | hạn ${formatDate(loan.due_date)} | trễ ${daysBetween(loan.due_date, now)} ngày`
+    );
+    return { code: 0, lines };
+  }
+
   return { code: 1, errors: USAGE };
 }
 
