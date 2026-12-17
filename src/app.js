@@ -6,6 +6,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả',
 ];
 
 const { readData, writeData } = require('./store');
@@ -16,6 +17,14 @@ const { today, addDays, formatDate, daysBetween } = require('./dates');
 // Chưa làm lệnh nào: lệnh nào cũng trả cách dùng, mã thoát 1.
 function run(params) {
   const [command, ...args] = params;
+
+  function normalize(value) {
+    return String(value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
 
   if (command === 'books') {
     const books = readData('books');
@@ -112,6 +121,30 @@ function run(params) {
     const lines = overdue.map(loan =>
       `${loan.code} | ${loan.book} | ${loan.reader} | hạn ${formatDate(loan.due_date)} | trễ ${daysBetween(loan.due_date, now)} ngày`
     );
+    return { code: 0, lines };
+  }
+
+  if (command === 'search') {
+    const keywordInput = args.join(' ').trim();
+    if (!keywordInput) {
+      return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
+    }
+
+    const keyword = normalize(keywordInput);
+    const books = readData('books');
+    const loans = readData('loans');
+    const matches = books.filter(book => {
+      const fields = [book.code, book.name, book.author];
+      return fields.some(field => normalize(field).includes(keyword));
+    });
+    if (!matches.length) {
+      return { code: 1, errors: [`Không tìm thấy sách khớp từ khóa: ${keywordInput}`] };
+    }
+
+    const lines = matches.map(book => {
+      const borrowed = loans.filter(loan => loan.book === book.code && loan.return_date === null).length;
+      return `${book.code} | ${book.name} | ${book.author} | còn ${book.copies - borrowed}/${book.copies}`;
+    });
     return { code: 0, lines };
   }
 
